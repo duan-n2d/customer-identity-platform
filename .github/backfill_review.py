@@ -68,7 +68,7 @@ def resources(data):
 
 
 def signature(node):
-    return {
+    fields = {
         "definition": (node.get("raw_code"), node.get("checksum")),
         "materialization": node["config"].get("materialized"),
         "incremental_config": tuple(node["config"].get(key) for key in (
@@ -81,6 +81,11 @@ def signature(node):
         "macro_dependencies": sorted(set(deps(node, "macros"))),
         "declared_columns": {name: col.get("data_type") for name, col in node["columns"].items()},
     }
+    if node["resource_type"] == "seed":
+        fields["seed_config"] = {
+            key: node["config"].get(key) for key in ("column_types", "delimiter", "quote_columns")
+        }
+    return fields
 
 
 def macro_impact(before, after):

@@ -26,6 +26,43 @@ def manifest(schema):
     }
 
 
+@pytest.mark.parametrize(
+    ("setting", "old_value", "new_value"),
+    [
+        ("column_types", {"trust": "integer"}, {"trust": "bigint"}),
+        ("delimiter", ",", "|"),
+        ("quote_columns", False, True),
+    ],
+)
+def test_seed_config_change_flags_seed_and_downstream(review, setting, old_value, new_value):
+    seed = "seed.cip.source_trust"
+    consumer = "model.cip.consumer"
+    independent = "model.cip.independent"
+
+    def make_manifest(value):
+        data = manifest(review.SCHEMA)
+        for uid in (seed, consumer, independent):
+            kind = uid.split(".")[0]
+            data["nodes"][uid] = {
+                "unique_id": uid,
+                "resource_type": kind,
+                "config": {"materialized": "seed" if kind == "seed" else "table"},
+                "depends_on": {"nodes": [seed] if uid == consumer else []},
+                "columns": {},
+                "checksum": {"name": "sha256", "checksum": "same-seed-bytes"},
+            }
+        data["nodes"][seed]["config"][setting] = value
+        return review.validate(data)
+
+    assert review.plan(make_manifest(old_value), make_manifest(old_value))["steps"] == []
+    steps = review.plan(make_manifest(old_value), make_manifest(new_value))["steps"]
+    assert [step["id"] for step in steps] == [seed, consumer]
+    assert steps[0]["change"]["reasons"] == ["seed_config"]
+    assert steps[0]["action"] == "review_input"
+    assert steps[1]["action"] == "review_rebuild"
+    assert steps[1]["changed_upstream"] == [seed]
+
+
 def test_same_path_is_not_a_successful_noop(review, tmp_path):
     baseline = tmp_path / "manifest.json"
     baseline.write_text(json.dumps(manifest(review.SCHEMA)), encoding="utf-8")
