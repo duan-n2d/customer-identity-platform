@@ -1,0 +1,6 @@
+version: 2
+models:
+  - name: customer_activation_daily
+    columns:
+      - name: activation_channel
+        data_type: varchar
