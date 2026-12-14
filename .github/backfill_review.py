@@ -12,6 +12,8 @@ import tempfile
 import sys
 from pathlib import Path
 
+import yaml
+
 SCHEMA = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 KINDS = {"model", "seed", "snapshot", "source"}
 NOTE = ("A manifest describes definitions, not warehouse rows. Verify history, "
@@ -220,7 +222,12 @@ def render(result):
         if step["changed_upstream"]:
             msg += f"; upstream: {', '.join(step['changed_upstream'])}"
         lines.append(msg)
-    if not result["steps"] and not result["removed"]:
+    if result.get("project_vars_changed"):
+        lines.append(
+            "Project vars changed; review models that resolve them and their downstream "
+            "dependencies. The manifest comparison cannot attribute this impact."
+        )
+    if not result["steps"] and not result["removed"] and not result.get("project_vars_changed"):
         lines.append("No supported definition changes detected; historical data was not checked.")
     lines.append(result["note"])
     return "\n".join(lines)
@@ -257,6 +264,18 @@ def git(repo, *args, stage):
     return completed.stdout.strip()
 
 
+def project_vars_signature(path):
+    """Compare declarations without including variable names or values in reports."""
+    try:
+        project = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(project, dict) or not isinstance(project.get("vars", {}), dict):
+            raise ValueError("expected a project vars mapping")
+        # Sort keys for order-insensitive comparison; preserve scalar types.
+        return yaml.safe_dump(project.get("vars", {}), sort_keys=True)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        raise ReviewUnavailable("could not compare dbt project vars") from exc
+
+
 def parse_pair(repo, base, head):
     if not all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in (base, head)):
         raise ReviewUnavailable("expected complete PR base and head commit SHAs")
@@ -272,7 +291,7 @@ def parse_pair(repo, base, head):
         (profiles / "profiles.yml").write_text(PROFILE, encoding="utf-8")
         env = dict(os.environ, DBT_SEND_ANONYMOUS_USAGE_STATS="false",
                    DBT_PARTIAL_PARSE="false")
-        worktrees, artifacts = [], []
+        worktrees, artifacts, var_signatures = [], [], []
         try:
             for label, sha in zip(labels, (baseline, head)):
                 checkout = root / label
@@ -290,11 +309,13 @@ def parse_pair(repo, base, head):
                     # Do not echo dbt stdout into a public workflow or summary.
                     raise ReviewUnavailable(f"dbt parse failed for {label}; reproduce locally")
                 artifacts.append(output / "manifest.json")
+                var_signatures.append(project_vars_signature(checkout / "dbt" / "dbt_project.yml"))
             result, digests = load_pair(*artifacts)
         finally:
             for checkout in reversed(worktrees):
                 subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force",
                                 str(checkout)], check=False, capture_output=True, timeout=30)
+    result["project_vars_changed"] = var_signatures[0] != var_signatures[1]
     result["comparison"] = {
         "mode": "pr_merge_base",
         "base_ref_sha": base,
