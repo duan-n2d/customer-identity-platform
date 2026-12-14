@@ -1,0 +1,63 @@
+"""Regression cases for the advisory CI manifest comparison."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def review():
+    path = Path(__file__).resolve().parents[1] / ".github" / "backfill_review.py"
+    spec = importlib.util.spec_from_file_location("cip_backfill_review", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def manifest(schema):
+    return {
+        "metadata": {"dbt_schema_version": schema, "project_name": "cip", "adapter_type": "duckdb"},
+        "nodes": {},
+        "sources": {},
+        "macros": {},
+    }
+
+
+def test_same_path_is_not_a_successful_noop(review, tmp_path):
+    baseline = tmp_path / "manifest.json"
+    baseline.write_text(json.dumps(manifest(review.SCHEMA)), encoding="utf-8")
+    with pytest.raises(review.ReviewUnavailable, match="same manifest file"):
+        review.load_pair(baseline, baseline)
+
+
+def test_identical_bytes_are_a_valid_noop_if_artifacts_are_separate(review, tmp_path):
+    baseline, candidate = tmp_path / "before.json", tmp_path / "after.json"
+    for artifact in (baseline, candidate):
+        artifact.write_text(json.dumps(manifest(review.SCHEMA)), encoding="utf-8")
+    plan, (old_digest, new_digest) = review.load_pair(baseline, candidate)
+    assert plan["steps"] == []
+    assert old_digest == new_digest and len(old_digest) == 64
+
+
+def test_incompatible_manifest_does_not_produce_plan(review, tmp_path):
+    baseline, candidate = tmp_path / "before.json", tmp_path / "after.json"
+    baseline.write_text(json.dumps(manifest("https://schemas.getdbt.com/dbt/manifest/v11.json")))
+    candidate.write_text(json.dumps(manifest(review.SCHEMA)), encoding="utf-8")
+    with pytest.raises(ValueError, match="manifest schema v12"):
+        review.load_pair(baseline, candidate)
+
+
+def test_missing_baseline_reports_unavailable_not_empty_plan(review, tmp_path, monkeypatch, capsys):
+    def missing(*args):
+        raise review.ReviewUnavailable("resolve PR merge base failed")
+
+    monkeypatch.setattr(review, "parse_pair", missing)
+    summary = tmp_path / "summary.md"
+    assert review.main(["--base", "a" * 40, "--head", "b" * 40, "--summary", str(summary)]) == 2
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "unavailable"
+    assert "steps" not in payload
+    assert "**Unavailable**" in summary.read_text(encoding="utf-8")
