@@ -32,8 +32,19 @@ jobs:
           # Save output so an unavailable comparison is still visible and downloadable.
           python .github/backfill_review.py --base "$PR_BASE" --head "$PR_HEAD" \
             > "$RUNNER_TEMP/dbt-backfill-review.json"
+      - name: Report missing comparison output
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          report="$RUNNER_TEMP/dbt-backfill-review.json"
+          if [[ ! -s "$report" ]]; then
+            reason="No comparison report was produced. Check the checkout, setup, or comparison step logs."
+            printf '%s\n' '{"status":"unavailable","reason":"No comparison report was produced. Check the checkout, setup, or comparison step logs."}' > "$report"
+            printf '## dbt historical-impact review\n\n**Unavailable**: %s\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+            printf '::warning title=dbt backfill review unavailable::%s\n' "$reason"
+          fi
       - name: Save read-only plan
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: dbt-backfill-review
