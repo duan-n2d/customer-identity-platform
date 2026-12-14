@@ -61,3 +61,39 @@ def test_missing_baseline_reports_unavailable_not_empty_plan(review, tmp_path, m
     assert payload["status"] == "unavailable"
     assert "steps" not in payload
     assert "**Unavailable**" in summary.read_text(encoding="utf-8")
+
+
+def test_project_vars_ignore_comments_and_key_order_but_detect_value_changes(review, tmp_path):
+    path = tmp_path / "dbt_project.yml"
+    path.write_text('vars:\n  as_of_date: "2026-06-01"\n  feature: true\n', encoding="utf-8")
+    baseline = review.project_vars_signature(path)
+    path.write_text(
+        'vars:\n  feature: true # Comment\n  as_of_date: "2026-06-01"\n', encoding="utf-8"
+    )
+    assert review.project_vars_signature(path) == baseline
+    path.write_text('vars:\n  feature: true\n  as_of_date: "2036-06-01"\n', encoding="utf-8")
+    assert review.project_vars_signature(path) != baseline
+    path.write_text('vars:\n  feature: 1\n  as_of_date: "2026-06-01"\n', encoding="utf-8")
+    assert review.project_vars_signature(path) != baseline
+
+
+def test_bad_project_vars_are_unavailable_without_echoing_input(review, tmp_path):
+    path = tmp_path / "dbt_project.yml"
+    path.write_text("vars: [private-value\n", encoding="utf-8")
+    with pytest.raises(review.ReviewUnavailable, match="^could not compare dbt project vars$"):
+        review.project_vars_signature(path)
+
+
+def test_project_vars_warning_does_not_present_empty_plan_as_no_change(review):
+    result = {
+        "project": "cip",
+        "adapter": "duckdb",
+        "steps": [],
+        "removed": [],
+        "project_vars_changed": True,
+        "note": review.NOTE,
+    }
+    summary = review.render(result)
+    assert "Project vars changed" in summary
+    assert "cannot attribute this impact" in summary
+    assert "No supported definition changes detected" not in summary
