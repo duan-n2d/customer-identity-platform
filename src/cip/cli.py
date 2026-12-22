@@ -156,8 +156,12 @@ def cmd_export(args: argparse.Namespace) -> None:
     from cip import export_delta
 
     s = _settings(args)
-    counts = export_delta.export(s, include_pii=args.include_pii)
-    check = export_delta.verify(s)
+    try:
+        counts = export_delta.export(s, include_pii=args.include_pii, output_dir=args.output_dir)
+        check = export_delta.verify(s, output_dir=args.output_dir)
+    except export_delta.DeltaLayoutError as exc:
+        print(f"Delta export refused: {exc}", file=sys.stderr)
+        sys.exit(1)
     for name, (expected, got) in check.items():
         print(f"delta {name}: {got:,} rows ({'ok' if expected == got else 'MISMATCH'})")
     sys.exit(0 if all(a == b for a, b in check.values()) and counts else 1)
@@ -260,6 +264,7 @@ def main(argv: list[str] | None = None) -> None:
 
     e = sub.add_parser("export-delta", help="export the gold layer as Delta tables")
     e.add_argument("--include-pii", action="store_true")
+    e.add_argument("--output-dir", type=Path, help="Delta destination (default: <data-dir>/delta)")
     e.set_defaults(fn=cmd_export)
 
     x = sub.add_parser("erase", help="erase one person from every layer")
