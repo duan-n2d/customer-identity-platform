@@ -6,7 +6,7 @@ import duckdb
 import pyarrow.parquet as pq
 import pytest
 
-from cip.export_powerbi import PERSON_FILE, SOURCE_FILE, _write_snapshot, build_demo
+from cip.export_powerbi import PERSON_FILE, SOURCE_FILE, _publish, _write_snapshot, build_demo
 
 
 def test_two_gold_grains(tmp_path):
@@ -76,3 +76,41 @@ def test_refuses_existing_export(tmp_path):
     with pytest.raises(FileExistsError):
         build_demo(tmp_path)
     assert (tmp_path / "sentinel").read_text() == "keep"
+
+
+def test_publish_whole_directory(tmp_path):
+    staged = tmp_path / "staged"
+    for day in ("day-00", "day-01"):
+        directory = staged / day
+        directory.mkdir(parents=True)
+        (directory / "manifest.json").write_text(day)
+    output = tmp_path / "published"
+    _publish(staged, output)
+    assert not staged.exists()
+    assert sorted(p.name for p in output.iterdir()) == ["day-00", "day-01"]
+
+
+@pytest.mark.parametrize("existing", ["empty", "file", "populated"])
+def test_publish_refuses_racing_target(tmp_path, existing):
+    staged = tmp_path / "staged"
+    staged.mkdir()
+    (staged / "complete").write_text("ours")
+    target = tmp_path / "target"
+    # Simulate a target appearing after the early preflight, before publication.
+    if existing == "file":
+        target.write_text("theirs")
+    else:
+        target.mkdir()
+        if existing == "populated":
+            (target / "sentinel").write_text("theirs")
+
+    with pytest.raises(OSError):
+        _publish(staged, target)
+
+    assert (staged / "complete").read_text() == "ours"
+    if existing == "file":
+        assert target.read_text() == "theirs"
+    elif existing == "populated":
+        assert (target / "sentinel").read_text() == "theirs"
+    else:
+        assert list(target.iterdir()) == []

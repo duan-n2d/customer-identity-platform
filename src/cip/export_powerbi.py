@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
+import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -89,10 +92,43 @@ def _write_snapshot(con: duckdb.DuckDBPyConnection, out: Path, day: int, fingerp
     return result
 
 
+def _publish(staged: Path, output: Path) -> None:
+    """Publish an entire directory atomically, without replacing any existing target."""
+    if os.name == "nt":
+        # Windows rename fails if a target already exists (even an empty directory).
+        staged.rename(output)
+        return
+    if sys.platform == "linux":
+        # POSIX rename can replace an empty directory. Linux's explicit no-replace
+        # flag closes that race, with no check-then-rename gap.
+        libc = ctypes.CDLL(None, use_errno=True)
+        rename = getattr(libc, "renameat2", None)
+        if rename is None:
+            raise OSError("Atomic no-replace rename is unavailable on this Linux runtime")
+        rename.argtypes = [
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        ]
+        rename.restype = ctypes.c_int
+        at_fdcwd, rename_noreplace = -100, 1
+        if (
+            rename(at_fdcwd, os.fsencode(staged), at_fdcwd, os.fsencode(output), rename_noreplace)
+            != 0
+        ):
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error), str(output))
+        return
+    # Do not silently substitute a check-then-overwrite operation.
+    raise OSError("Atomic no-replace publication is supported only on Windows and Linux")
+
+
 def build_demo(output: Path) -> list[dict]:
     """Generate a fixed seed, process day 0 then day 1 and publish a fresh output directory."""
-    output = output.resolve()
-    if output.exists():
+    output = output.parent.resolve() / output.name
+    if output.exists() or output.is_symlink():
         raise FileExistsError(f"Refusing to overwrite an existing output: {output}")
     if not output.parent.is_dir():
         raise FileNotFoundError("Create the output parent directory first")
@@ -119,11 +155,8 @@ def build_demo(output: Path) -> list[dict]:
                 )
         if results[0]["enterprise_persons"] == results[1]["enterprise_persons"]:
             raise RuntimeError("Refresh fixture must change enterprise person count")
-        # Publish only after both snapshots pass. Never overwrite an existing output directory.
-        # mkdir is exclusive on all supported OSes; the children are fully built before publish.
-        output.mkdir()
-        for directory in sorted(staged.iterdir()):
-            directory.rename(output / directory.name)
+        # Both snapshots become visible in one rename. A racing target wins unchanged.
+        _publish(staged, output)
     return results
 
 

@@ -11,6 +11,10 @@ Use a **new** output directory, not an existing data folder. This command builds
 build for day 0 and day 1, then writes two independent snapshots. No external input path or
 PII export option exists. Temporary generated landing data and warehouse are not published.
 An existing output will be rejected before generation; the output parent must exist.
+Publication is a single same-volume directory rename with no replacement allowed
+(Windows rename or Linux renameat2 with RENAME_NOREPLACE). A racing target remains
+untouched; unsupported platforms/filesystems fail closed rather than publish
+a partial directory. The generated snapshots become visible together.
 
 Each snapshot contains these two flat Parquet tables and a JSON acceptance manifest:
 
