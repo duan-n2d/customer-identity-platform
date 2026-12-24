@@ -236,7 +236,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         summary = privacy.erase_person(settings, person_id)
         if not summary["found"]:
             raise HTTPException(404, "unknown person")
-        residue = privacy.verify_erasure(settings, person_id, summary["record_keys"])
+        residue = privacy.verify_erasure(
+            settings,
+            person_id,
+            summary["record_keys"],
+            affected_person_ids=summary["affected_person_ids"],
+        )
         return {
             "person_id": person_id,
             "erased_records": summary["erased_records"],

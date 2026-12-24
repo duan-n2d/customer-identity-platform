@@ -171,7 +171,12 @@ def cmd_erase(args: argparse.Namespace) -> None:
     if not summary["found"]:
         print("no such person")
         sys.exit(1)
-    residue = privacy.verify_erasure(s, args.person_id, summary["record_keys"])
+    residue = privacy.verify_erasure(
+        s,
+        args.person_id,
+        summary["record_keys"],
+        affected_person_ids=summary["affected_person_ids"],
+    )
     print(f"erased {summary['erased_records']} records; residue: {residue}")
     sys.exit(0 if all(v == 0 for v in residue.values()) else 2)
 
