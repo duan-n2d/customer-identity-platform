@@ -202,6 +202,13 @@ def test_erasure_needs_an_admin_key_and_then_leaves_nothing(served, monkeypatch)
 
     r = client.delete(f"/v1/subjects/{pid}", headers={"X-Admin-Key": "s3cret"})
     assert r.status_code == 200 and r.json()["verified"] is True
+    assert r.json()["residue"]["gold.dim_customer_public"] == 0
+    assert (
+        _one(cfg, f"SELECT count(*) AS n FROM gold.dim_customer_public WHERE person_id = '{pid}'")[
+            "n"
+        ][0]
+        == 0
+    )
     assert client.get(f"/v1/persons/{pid}", headers=AUTH).status_code == 410
     assert (
         _one(cfg, f"SELECT count(*) AS n FROM gold.dim_customer WHERE person_id = '{pid}'")["n"][0]

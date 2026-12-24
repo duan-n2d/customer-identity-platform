@@ -28,7 +28,7 @@ from cip.resolve.features import _PROJECTION, normalise, project_source
 from cip.warehouse import Warehouse
 
 DEV_KEY = "dev-only-key-set-CIP_PII_KEY-in-production"
-GOLD_TABLES = ("dim_customer", "bridge_person_record")
+GOLD_TABLES = ("dim_customer", "dim_customer_public", "bridge_person_record")
 
 
 def _key(settings: Settings) -> str:
