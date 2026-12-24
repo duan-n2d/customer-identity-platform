@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "6f9d69d07d01d03a97a1",
+  "displayName": "02 | Source coverage (as of snapshot)",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280
+}

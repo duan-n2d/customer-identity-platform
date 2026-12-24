@@ -47,3 +47,5 @@ The 700 generated people are not the denominator. Read the actual manifest for y
 matching implementations or dependency versions can change these counts. Both dbt builds
 passed all 32 steps (models, tests and seed); the exported data also reconciled against
 independent SQL over the resolved record view.
+
+Open the [Power BI Desktop source project](../examples/powerbi/README.md) for a safe local working-copy and refresh walkthrough.

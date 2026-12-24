@@ -1,0 +1,39 @@
+table Coverage
+
+	column 'source'
+		dataType: string
+		sourceColumn: source
+		summarizeBy: none
+
+	column 'records'
+		dataType: int64
+		sourceColumn: records
+		summarizeBy: none
+
+	column 'persons'
+		dataType: int64
+		sourceColumn: persons
+		summarizeBy: none
+
+	column 'share_linked'
+		dataType: double
+		sourceColumn: share_linked
+		summarizeBy: none
+
+	measure 'Source records' = IF(HASONEVALUE(Coverage[source]), SUM(Coverage[records]), BLANK())
+		formatString: #,0
+
+	measure 'Source distinct persons' = IF(HASONEVALUE(Coverage[source]), MAX(Coverage[persons]), BLANK())
+		formatString: #,0
+
+	measure 'Linked-record share' = IF(HASONEVALUE(Coverage[source]), MAX(Coverage[share_linked]), BLANK())
+		formatString: 0.0%
+
+	partition Coverage = m
+		mode: import
+		source =
+			let
+			    Source = Parquet.Document(File.Contents(ExportRoot & "\fct_identity_coverage.parquet")),
+			    Typed = Table.TransformColumnTypes(Source,{{"source", type text},{"records", Int64.Type},{"persons", Int64.Type},{"share_linked", type number}})
+			in
+			    Typed
