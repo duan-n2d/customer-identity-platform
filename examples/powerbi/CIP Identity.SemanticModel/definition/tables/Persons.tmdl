@@ -1,0 +1,54 @@
+table Persons
+
+	column 'person_id'
+		dataType: string
+		sourceColumn: person_id
+		summarizeBy: none
+		isHidden
+
+	column 'age_band'
+		dataType: string
+		sourceColumn: age_band
+		summarizeBy: none
+
+	column 'n_sources'
+		dataType: int64
+		sourceColumn: n_sources
+		summarizeBy: none
+
+	column 'n_records'
+		dataType: int64
+		sourceColumn: n_records
+		summarizeBy: none
+
+	column 'is_multi_source'
+		dataType: boolean
+		sourceColumn: is_multi_source
+		summarizeBy: none
+
+	column 'first_seen_month'
+		dataType: string
+		sourceColumn: first_seen_month
+		summarizeBy: none
+
+	measure 'Enterprise persons' = COALESCE(DISTINCTCOUNT(Persons[person_id]), 0)
+		formatString: #,0
+
+	measure 'Multi-source persons' = CALCULATE([Enterprise persons], KEEPFILTERS(Persons[is_multi_source] = TRUE()))
+		formatString: #,0
+
+	measure 'Multi-source person share' = DIVIDE([Multi-source persons], [Enterprise persons])
+		formatString: 0.0%
+
+	measure 'Enterprise persons display' = FORMAT([Enterprise persons], "#,0", "en-US")
+
+	measure 'Multi-source persons display' = FORMAT([Multi-source persons], "#,0", "en-US")
+
+	partition Persons = m
+		mode: import
+		source =
+			let
+			    Source = Parquet.Document(File.Contents(ExportRoot & "\dim_customer_public.parquet")),
+			    Typed = Table.TransformColumnTypes(Source,{{"person_id", type text},{"age_band", type text},{"n_sources", Int64.Type},{"n_records", Int64.Type},{"is_multi_source", type logical},{"first_seen_month", type text}})
+			in
+			    Typed

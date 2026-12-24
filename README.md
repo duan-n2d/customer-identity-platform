@@ -29,6 +29,15 @@ Synthetic Vietnamese customer data: **6,000 people**, 23,695 source records acro
 
 Full breakdown (per day, error causes, ablation, scale): [docs/evaluation.md](docs/evaluation.md).
 
+## Power BI identity coverage (local demo)
+
+[Power BI Desktop source project](examples/powerbi/README.md) and
+[synthetic Gold export contract](docs/powerbi-export.md) show distinct resolved persons,
+multi-source person share and separately scoped source coverage using two independently
+reconciled snapshots. The report uses local flat Parquet imports, not a live Delta or
+Power BI Service connection. Static report and semantic bindings are checked; actual
+Desktop refresh against both snapshots remains a separate acceptance gate.
+
 ## The problem is mostly not the model
 
 Naively linking on phone/email/name merges different people. The data contains traps that real

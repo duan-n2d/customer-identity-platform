@@ -1,0 +1,1 @@
+expression ExportRoot = "C:\CIP-BI\snapshot-a" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]

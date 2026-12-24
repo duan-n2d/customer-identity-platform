@@ -1,0 +1,17 @@
+table Snapshot
+
+	column 'snapshot'
+		dataType: string
+		sourceColumn: snapshot
+		summarizeBy: none
+
+	measure 'As of snapshot' = SELECTEDVALUE(Snapshot[snapshot], "Unknown")
+
+	partition Snapshot = m
+		mode: import
+		source =
+			let
+			    Source = Json.Document(File.Contents(ExportRoot & "\manifest.json")),
+			    Snapshot = #table(type table [snapshot = text], {{Text.From(Source[snapshot])}})
+			in
+			    Snapshot
