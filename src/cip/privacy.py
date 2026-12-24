@@ -135,14 +135,26 @@ def erase_person(settings: Settings, person_id: str) -> dict:
             "erased_records": len(keys),
             "found": True,
             "record_keys": keys,
+            "affected_person_ids": ids,
             "suppression_tokens": len(tokens),
         }
 
 
-def verify_erasure(settings: Settings, person_id: str, record_keys: list[str]) -> dict[str, int]:
-    """Count residue of an erased person in every layer. Everything must be zero."""
+def verify_erasure(
+    settings: Settings,
+    person_id: str,
+    record_keys: list[str],
+    *,
+    affected_person_ids: list[str] | None = None,
+) -> dict[str, int]:
+    """Count residue; pass the pre-erasure ID closure for post-erasure proof.
+
+    Registry links are cleared during erasure, so the caller must carry the
+    closure from the same operation for complete alias coverage. The current
+    registry is also checked to account for any still-visible aliases.
+    """
     with Warehouse(settings, read_only=True) as wh:
-        ids = _ids_for(wh, person_id)
+        ids = sorted(set(_ids_for(wh, person_id)) | set(affected_person_ids or []))
         residue: dict[str, int] = {}
         for source in _PROJECTION:
             pk = _PROJECTION[source][0]

@@ -107,7 +107,12 @@ def test_erasure_removes_a_person_everywhere_and_they_stay_erased(tmp_path):
 
     summary = privacy.erase_person(cfg, victim)
     assert summary["found"] and summary["erased_records"] >= 3
-    assert all(v == 0 for v in privacy.verify_erasure(cfg, victim, summary["record_keys"]).values())
+    assert all(
+        v == 0
+        for v in privacy.verify_erasure(
+            cfg, victim, summary["record_keys"], affected_person_ids=summary["affected_person_ids"]
+        ).values()
+    )
     with Warehouse(cfg, read_only=True) as wh:
         assert wh.df("SELECT count(*) AS n FROM privacy.suppression")["n"][0] > 0
         log = wh.df("SELECT * FROM privacy.erasure_log")
