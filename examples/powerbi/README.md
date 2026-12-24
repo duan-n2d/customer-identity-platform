@@ -43,6 +43,15 @@ Persons has one row per public person_id. First-observed month is an identity co
 ## Verification
 JSON and semantic bindings require validation, and actual Power BI Desktop refresh is a separate acceptance gate. No sensitive data, machine paths or local cache belong in Git. The example parameter path is a placeholder, not a real data directory.
 
+A Windows Power BI Desktop rehearsal of the **original semantic model** refreshed both
+generated snapshots and reconciled DAX results: day-00 1,626 resolved persons and 377
+multi-source persons; day-01 1,654 resolved persons and 385 multi-source persons
+(23.2769% share), with all four source coverage rows matching the day-01 manifest.
+This proves the original model's local refresh/measure path, not the polished report's
+rendering. The checked-in polished report has passed static JSON/binding/layout
+validation; re-open and repeat the same Desktop check before claiming its runtime
+acceptance. No Service deployment or real customer data was involved.
+
 From the repository root, run the offline source and hand-check validator:
 
 ```powershell

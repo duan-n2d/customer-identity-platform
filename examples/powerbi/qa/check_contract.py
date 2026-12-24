@@ -11,7 +11,9 @@ for f in (model/'tables').glob('*.tmdl'):
     refs[f.stem] = {n: kind.capitalize() for kind,n in re.findall(r"^\t(column|measure) '([^']+)'",f.read_text(),re.M)}
 assert set(refs) == {"Coverage","Persons","Snapshot"}
 n=0
-for file in p.rglob('visual.json'):
+visuals = sorted(p.rglob('visual.json'))
+assert len(visuals) == 7, f'Expected 7 visuals, found {len(visuals)}'
+for file in visuals:
     v=json.loads(file.read_text())
     pos=v["position"]
     assert 0 <= pos["x"] < pos["x"]+pos["width"]<=1280
@@ -37,4 +39,5 @@ for source in {"CRM","Web"}:
     coverage[source]=(len(records),len(set(records)),sum(counts[p]>1 for p in records)/len(records))
 assert coverage=={"CRM":(3,2,1.0),"Web":(2,2,0.5)}
 assert sum(v[1] for v in coverage.values())==4!=len(people)
-print(f"PASS {n} visual bindings, 7 visual bounds, disconnected person/coverage pages and independent fixture (3 people, 1 multi-source; CRM100%, Web50%). No DAX runtime claim.")
+assert n == 15, f'Expected 15 visual field bindings, found {n}'
+print(f"PASS {n} visual bindings, {len(visuals)} visual bounds, disconnected person/coverage pages and independent fixture (3 people, 1 multi-source; CRM100%, Web50%). No DAX runtime claim.")
