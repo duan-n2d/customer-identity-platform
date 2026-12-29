@@ -38,6 +38,15 @@ reconciled snapshots. The report uses local flat Parquet imports, not a live Del
 Power BI Service connection. Static report and semantic bindings are checked; actual
 Desktop refresh against both snapshots remains a separate acceptance gate.
 
+## Delivery reliability (offline drill)
+
+The [expected-delivery SLI example](examples/delivery-slo/README.md) uses an
+independent due-slot calendar and synthetic receipts to distinguish on-time
+publication (4/5) from on-time complete, reconciled publication (3/5). It
+separates late recovery from deadline success, without treating an absent
+incremental file as either a confirmed empty delivery or an automatic miss.
+This diagnostic is not a production SLA or a new pipeline gate.
+
 ## The problem is mostly not the model
 
 Naively linking on phone/email/name merges different people. The data contains traps that real
