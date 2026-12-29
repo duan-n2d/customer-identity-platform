@@ -1,0 +1,207 @@
+{
+  "policy_version": "synthetic-v1",
+  "as_of": "2027-01-06T00:00:00Z",
+  "expected_slots": [
+    {
+      "slot_id": "1",
+      "registered_at": "2026-12-31T00:00:00Z",
+      "deadline": "2027-01-01T12:00:00Z",
+      "required_sources": {
+        "crm": "crm-1",
+        "pos": "pos-1"
+      }
+    },
+    {
+      "slot_id": "2",
+      "registered_at": "2026-12-31T00:00:00Z",
+      "deadline": "2027-01-02T12:00:00Z",
+      "required_sources": {
+        "crm": "crm-2",
+        "pos": "pos-2"
+      }
+    },
+    {
+      "slot_id": "3",
+      "registered_at": "2026-12-31T00:00:00Z",
+      "deadline": "2027-01-03T12:00:00Z",
+      "required_sources": {
+        "crm": "crm-3",
+        "pos": "pos-3"
+      }
+    },
+    {
+      "slot_id": "4",
+      "registered_at": "2026-12-31T00:00:00Z",
+      "deadline": "2027-01-04T12:00:00Z",
+      "required_sources": {
+        "crm": "crm-4",
+        "pos": "pos-4"
+      }
+    },
+    {
+      "slot_id": "5",
+      "registered_at": "2026-12-31T00:00:00Z",
+      "deadline": "2027-01-05T12:00:00Z",
+      "required_sources": {
+        "crm": "crm-5",
+        "pos": "pos-5"
+      }
+    }
+  ],
+  "publications": [
+    {
+      "publication_id": "1-a",
+      "slot_id": "1",
+      "published_at": "2027-01-01T11:30:00Z",
+      "observed_at": "2027-01-01T11:30:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-1",
+          "row_count": 0,
+          "received_at": "2027-01-01T11:30:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-1",
+          "row_count": 12,
+          "received_at": "2027-01-01T11:30:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    },
+    {
+      "publication_id": "2-a",
+      "slot_id": "2",
+      "published_at": "2027-01-02T12:00:00Z",
+      "observed_at": "2027-01-02T12:00:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-2",
+          "row_count": 0,
+          "received_at": "2027-01-02T12:00:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-2",
+          "row_count": 12,
+          "received_at": "2027-01-02T12:00:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    },
+    {
+      "publication_id": "3-a",
+      "slot_id": "3",
+      "published_at": "2027-01-04T09:00:00Z",
+      "observed_at": "2027-01-04T09:00:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-3",
+          "row_count": 0,
+          "received_at": "2027-01-04T09:00:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-3",
+          "row_count": 12,
+          "received_at": "2027-01-04T09:00:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    },
+    {
+      "publication_id": "4-a",
+      "slot_id": "4",
+      "published_at": "2027-01-04T11:30:00Z",
+      "observed_at": "2027-01-04T11:30:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-4",
+          "row_count": 0,
+          "received_at": "2027-01-04T11:30:00Z",
+          "delivery_kind": "explicit_empty"
+        }
+      ]
+    },
+    {
+      "publication_id": "5-a",
+      "slot_id": "5",
+      "published_at": "2027-01-05T11:00:00Z",
+      "observed_at": "2027-01-05T11:00:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-5",
+          "row_count": 0,
+          "received_at": "2027-01-05T11:00:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-5",
+          "row_count": 12,
+          "received_at": "2027-01-05T11:00:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    },
+    {
+      "publication_id": "5-retry",
+      "slot_id": "5",
+      "published_at": "2027-01-05T11:20:00Z",
+      "observed_at": "2027-01-05T11:20:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-5",
+          "row_count": 0,
+          "received_at": "2027-01-05T11:20:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-5",
+          "row_count": 12,
+          "received_at": "2027-01-05T11:20:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    },
+    {
+      "publication_id": "4-late",
+      "slot_id": "4",
+      "published_at": "2027-01-05T09:00:00Z",
+      "observed_at": "2027-01-05T09:00:00Z",
+      "reconciled": true,
+      "sources": [
+        {
+          "source": "crm",
+          "watermark": "crm-4",
+          "row_count": 0,
+          "received_at": "2027-01-05T09:00:00Z",
+          "delivery_kind": "explicit_empty"
+        },
+        {
+          "source": "pos",
+          "watermark": "pos-4",
+          "row_count": 12,
+          "received_at": "2027-01-05T09:00:00Z",
+          "delivery_kind": "rows"
+        }
+      ]
+    }
+  ]
+}
